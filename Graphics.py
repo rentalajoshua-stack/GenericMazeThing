@@ -2,6 +2,8 @@ from Map import Map, TileType
 from Player import *
 import pygame as pg
 import time
+from Player import Player
+from Enemies import Enemy
 
 
 
@@ -24,8 +26,6 @@ floorImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar Scho
 floorImg = pg.transform.scale(floorImg, (w//37, h//25))
 doorImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\door.png").convert_alpha()
 doorImg = pg.transform.scale(doorImg, (w//37, h//25))
-chestImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\chest.png").convert_alpha()
-chestImg = pg.transform.scale(chestImg, (w//37, h//25))
 playerImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\pLeft.png").convert_alpha()
 playerImg = pg.transform.scale(playerImg, (w//37, h//25))
 healthBarYImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\healthY.png").convert_alpha()
@@ -34,6 +34,10 @@ enemiesImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar Sc
 enemiesImg = pg.transform.scale(enemiesImg, (w//(37), h//(25)))
 routeImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\wall.png").convert_alpha()
 routeImg = pg.transform.scale(routeImg, (w//(37), h//(25)))
+openImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\chest.png").convert_alpha()
+openImg = pg.transform.scale(openImg, (w//37, h//25))
+closedImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\closedChest.png").convert_alpha()
+closedImg = pg.transform.scale(closedImg, (w//37, h//25))
 
 player1 = Player(playerImg, [1, 1])
 
@@ -123,7 +127,12 @@ while running:
             elif maze.maze[y][x] == TileType.DOOR:
                 screen.blit(doorImg, (x * w//37, y * h//25))
             elif maze.maze[y][x] == TileType.CHEST:
-                screen.blit(chestImg, (x * w//37, y * h//25))
+                for chest in maze.chests:
+                    if chest.pos == [x,y]:
+                        if chest.opened:
+                            screen.blit(openImg, (x * w//37, y * h//25))
+                        else:
+                            screen.blit(closedImg, (x * w//37, y * h//25))
             elif maze.maze[y][x] == TileType.PLAYER:
                 screen.blit(player1.icon, (x * w//37, y * h//25))
             elif maze.maze[y][x] == TileType.ENEMY:

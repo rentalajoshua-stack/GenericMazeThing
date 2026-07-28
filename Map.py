@@ -1,6 +1,7 @@
 import numpy as np
 import random
 from collections import deque
+from Chests import *
 
 class TileType():
     WALL = 1
@@ -13,12 +14,13 @@ class TileType():
     ROUTE = 7
 
 class Map:
-    def __init__(self, SIZE, rooms, visible, tiles=None, maze=None):
+    def __init__(self, SIZE, rooms, visible, tiles=None, maze=None, chests=[]):
         self.SIZE = SIZE
         self.rooms = rooms
         self.visible = visible
         self.tiles = tiles
         self.maze = maze
+        self.chests = chests
     
     def generateTiles(self):
         maze = np.full(self.SIZE, TileType.WALL)
@@ -87,12 +89,15 @@ class Map:
 
         self.randomRooms(3)
 
-        for room in self.rooms:
+        for i,room in enumerate(self.rooms):
             x, y, w, h = room
             maze[y:y+h, x:x+w] = TileType.FLOOR
             chest_x = random.randint(x, x+w-1)
             chest_y = random.randint(y, y+h-1)
             maze[chest_y][chest_x] = TileType.CHEST
+            self.chests.append(Chest([chest_x, chest_y]))
+            if i != 0:
+                self.chests[i].assignItem()
 
         maze[self.SIZE[0]-1][self.SIZE[1]-2] = TileType.DOOR
 
