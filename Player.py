@@ -6,17 +6,30 @@ from inventoryItems import inventoryItem
 
  
 class Player(Entity):
-    def __init__(self, icon, pos, health=10, inventory=[0,0,0,0,0], powerUp=None):
+    def __init__(self, icon, pos, health=10, inventory=[0,0,0,0,0], powerUp=None, inventoryIndex=0):
         super().__init__(icon, pos)
         self.health = health
         self.inventory = inventory
         self.powerUp = powerUp
+        self.inventoryIndex = inventoryIndex
 
     def inventoryFetch(self, item):
         return self.inventory[item]
 
     def inventoryUse(self, item):
         pass
+
+    def itemShiftLeft(self):
+        if self.inventoryItem == 0:
+            return
+        else:
+            self.inventoryIndex-=1
+
+    def itemShiftLeft(self):
+        if self.inventoryItem == 4:
+            return
+        else:
+            self.inventoryIndex+=1
 
     def inventoryAdd(self, item):
         text = "Inventory is full. Cannot add item."

@@ -38,6 +38,8 @@ openImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar Schoo
 openImg = pg.transform.scale(openImg, (w//37, h//25))
 closedImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\closedChest.png").convert_alpha()
 closedImg = pg.transform.scale(closedImg, (w//37, h//25))
+emptyItem = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\EmptyItem.png").convert_alpha()
+emptyItem = pg.transform.scale(emptyItem, (w//37, h//25))
 
 player1 = Player(playerImg, [1, 1])
 
@@ -83,6 +85,8 @@ def displayReveal(points):
 
 def move(player=player1):
     global running, maze
+    direction = (1,0), (0,1), (0,-1), (-1,0)
+    x, y = player.pos[0], player.pos[1]
     for event in pg.event.get():
         if event.type == pg.QUIT:
             running = False
@@ -95,6 +99,20 @@ def move(player=player1):
                 player.move("left", maze.maze)
             elif event.key == pg.K_d:
                 player.move("right", maze.maze)
+            elif event.key == pg.K_SPACE:
+                for place in direction:
+                    if maze.maze[y - place[1]][x - place[0]] == TileType.CHEST:
+                        for chest in maze.chests:
+                            if chest.pos == [x - place[0], y - place[1]]:
+                                player.open(chest)
+                                print("right chest", chest.__dict__)
+                            else:
+                                print("wrong chest", chest.__dict__)
+
+            elif event.key == pg.K_LEFT:
+                player.itemShiftLeft()
+            elif event.key == pg.K_RIGHT:
+                player.itemShiftRight
             if event.key == pg.K_ESCAPE:
                 running = False
 
@@ -171,6 +189,7 @@ while running:
         continue
     displayReveal([player1.pos, (37,25,3), enemies[0].pos, enemies[1].pos, enemies[2].pos])
     screen.blit(player1.icon, (player1.pos[0] * w//37, player1.pos[1] * h//25))
+    screen.blit(emptyItem, (36//2*w//37,0))
     for enemy in enemies:
         screen.blit(enemy.icon, (enemy.pos[0] * w//37, enemy.pos[1] * h//25))
         if clicks%17 == 0:
