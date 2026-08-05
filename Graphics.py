@@ -4,7 +4,7 @@ import pygame as pg
 import time
 from Player import Player
 from Enemies import Enemy
-
+import json
 
 
 pg.init()
@@ -12,6 +12,7 @@ font = pg.font.Font('freesansbold.ttf', 32)
 
 maze = Map((25, 37), [(1, 1, 5, 5), (32,20,4,4)], None)
 maze.generateMaze(True)
+
 
 # window creation
 screen = pg.display.set_mode((640*1.5,640))
@@ -38,10 +39,13 @@ openImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar Schoo
 openImg = pg.transform.scale(openImg, (w//37, h//25))
 closedImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\closedChest.png").convert_alpha()
 closedImg = pg.transform.scale(closedImg, (w//37, h//25))
-emptyItem = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\EmptyItem.png").convert_alpha()
-emptyItem = pg.transform.scale(emptyItem, (w//37, h//25))
+keyImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\key.png").convert_alpha()
+keyImg = pg.transform.scale(keyImg, (w//37, h//25))
+potionImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\potion.png").convert_alpha()
+potionImg = pg.transform.scale(potionImg, (w//37, h//25))
 
 player1 = Player(playerImg, [1, 1])
+autonomous = True
 
 def displayReveal(points):
     overlay = pg.Surface((w, h), pg.SRCALPHA)  # Create a transparent surface
@@ -83,7 +87,36 @@ def displayReveal(points):
 
     screen.blit(overlay, (0, 0))
 
-def move(player=player1):
+def button(text, x, y, w, h, inactive_color, active_color, action=None):
+    mouse = pg.mouse.get_pos()
+    click = pg.mouse.get_pressed()
+
+    if x + w > mouse[0] > x and y + h > mouse[1] > y:
+        pg.draw.rect(screen, active_color, (x, y, w, h))
+        if click[0] == 1 and action is not None:
+            action()
+    else:
+        pg.draw.rect(screen, inactive_color, (x, y, w, h))
+
+    text_surf = font.render(text, True, (255, 255, 255))
+    text_rect = text_surf.get_rect(center=(x + w / 2, y + h / 2))
+    screen.blit(text_surf, text_rect)
+
+def pregame():
+    global running, maze, autonomous, start
+
+    font = pg.font.Font('freesansbold.ttf', 20)
+    while autonomous:
+        button("Click to start", w//2 - 100, h//2 - 25, 200, 50, (104, 61, 26), (94, 51, 16), startGame)
+
+        pg.display.flip()
+        deltaTime = clock.tick(60) / 1000 
+
+def startGame():
+    global autonomous
+    autonomous = False
+
+def move(player=player1, won=None):
     global running, maze
     direction = (1,0), (0,1), (0,-1), (-1,0)
     x, y = player.pos[0], player.pos[1]
@@ -105,16 +138,22 @@ def move(player=player1):
                         for chest in maze.chests:
                             if chest.pos == [x - place[0], y - place[1]]:
                                 player.open(chest)
-                                print("right chest", chest.__dict__)
-                            else:
-                                print("wrong chest", chest.__dict__)
+                                #print("right chest", chest.__dict__)
+                            #else:
+                                #print("wrong chest", chest.__dict__)
 
             elif event.key == pg.K_LEFT:
                 player.itemShiftLeft()
             elif event.key == pg.K_RIGHT:
-                player.itemShiftRight
+                player.itemShiftRight()
             if event.key == pg.K_ESCAPE:
                 running = False
+
+    if [player.pos[0], player.pos[1]] == [36, 23]:
+        if player.inventoryFetch(player.inventoryIndex) == "key":
+            return True
+        player.pos[0], player.pos[1] = [36, 22]
+    return False
 
 def randomNonWall(maze):
     while True:
@@ -131,11 +170,15 @@ enemies = [
 ]
 print("done")
 print(enemies[0].pos, enemies[1].pos, enemies[2].pos)
+for chest in maze.chests: print(chest.pos)
+
 
 clicks = 0
 start = time.time()
 running = True
 while running:
+    if player1.health <= 0:
+        running = False
     for y in range(25):
         for x in range(37):
             if maze.maze[y][x] == TileType.WALL:
@@ -160,14 +203,28 @@ while running:
             else:
                 screen.blit(wallImg, (x * w//37, y * h//25))
 
+    if autonomous:
+        arg = [player1.pos, (37,25,3), enemies[0].pos, enemies[1].pos, enemies[2].pos]
+        for chest in maze.chests:
+            arg.append(chest.pos)
+        print(arg)
+        displayReveal(arg)
+        pregame()
+        continue
+
     for enemy in enemies:
         if clicks%60 == 0:
             action = enemy.proximityCheck(player1)
         
-    move()
-    if (player1.pos == [35, 24]) or (player1.health <= 0):
-        displayReveal([player1.pos, (37,25,3), enemies[0].pos, enemies[1].pos, enemies[2].pos])
-        if player1.health == 0:
+    
+    if move() and not running == False:
+        running = False
+        arg = [player1.pos, (37,25,3), enemies[0].pos, enemies[1].pos, enemies[2].pos]
+        for chest in maze.chests:
+            arg.append(chest.pos)
+        print(arg)
+        displayReveal(arg)
+        if player1.health <= 0:
             text = font.render('You Died!', True, pg.Color('white'))
         else:
             text = font.render('You Win!', True, pg.Color('white'))
@@ -187,9 +244,23 @@ while running:
         time.sleep(5)
         running = False
         continue
-    displayReveal([player1.pos, (37,25,3), enemies[0].pos, enemies[1].pos, enemies[2].pos])
+    arg = [player1.pos, (37,25,3), enemies[0].pos, enemies[1].pos, enemies[2].pos]
+    for chest in maze.chests:
+        arg.append(chest.pos)
+    displayReveal(arg)
     screen.blit(player1.icon, (player1.pos[0] * w//37, player1.pos[1] * h//25))
-    screen.blit(emptyItem, (36//2*w//37,0))
+    for i,item in enumerate(player1.inventory):
+        if item == 0:
+            pass
+        elif item <= 5:
+            screen.blit(potionImg, ((36//2 -2 +i)*w//37,0))
+        else:
+            screen.blit(keyImg, ((36//2 -2 +i)*w//37,0))
+            pass
+
+    itemText = font.render(player1.inventoryFetch(player1.inventoryIndex), True, pg.Color('white'))
+    screen.blit(itemText, ((36//2 -2)*w//37, (24*h//25) -10))
+    
     for enemy in enemies:
         screen.blit(enemy.icon, (enemy.pos[0] * w//37, enemy.pos[1] * h//25))
         if clicks%17 == 0:
@@ -200,6 +271,7 @@ while running:
                 enemy.patrol(maze.maze)
             if enemy.pos == player1.pos:
                 player1.takeDamage(1)
+
     for i in range(player1.health):
         screen.blit(healthBarYImg, (i * w//(37*2), 5))
 
@@ -214,5 +286,8 @@ while running:
     clicks+=1
 
 print(maze.maze)
+
+print(player1.inventoryFetch(player1.inventoryIndex), player1.inventoryIndex, player1.inventory)
+for chest in maze.chests: print(chest.__dict__)
 
 pg.quit()

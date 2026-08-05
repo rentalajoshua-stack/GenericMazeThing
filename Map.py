@@ -4,7 +4,7 @@ import time
 from collections import deque
 from Chests import *
 
-class TileType():
+class TileType:
     WALL = 1
     FLOOR = 0
     TEXTURE = 2
@@ -15,13 +15,13 @@ class TileType():
     ROUTE = 7
 
 class Map:
-    def __init__(self, SIZE, rooms, visible, tiles=None, maze=None, chests=[]):
+    def __init__(self, SIZE, rooms, visible, tiles=None, maze=None, chests=None):    #chests=[]
         self.SIZE = SIZE
         self.rooms = rooms
         self.visible = visible
         self.tiles = tiles
         self.maze = maze
-        self.chests = chests
+        self.chests = chests if chests is not None else []                    #self.chests = chests                    # suffered from mutable default argument, changed to empty list in init
     
     def generateTiles(self):
         maze = np.full(self.SIZE, TileType.WALL)
@@ -67,7 +67,11 @@ class Map:
         return None
     
     def generateMaze(self, route):
+        print(self.maze)
+        print()
         maze = self.generateTiles()
+        print(maze)
+        print()
         directions = [(-2, 0),(2, 0),(0, -2),(0, 2)]
         stack = [(1, 1)]
         maze[1][1] = TileType.FLOOR
@@ -88,24 +92,34 @@ class Map:
             else:
                 stack.pop()
 
+        print(maze)
+        print()
+        
         self.randomRooms(3)
 
-        for i,room in enumerate(self.rooms):
+        for room in self.rooms:
             x, y, w, h = room
             maze[y:y+h, x:x+w] = TileType.FLOOR
             chest_x = random.randint(x, x+w-1)
             chest_y = random.randint(y, y+h-1)
             maze[chest_y][chest_x] = TileType.CHEST
             self.chests.append(Chest([chest_x, chest_y]))
-            if i != 0:
-                self.chests[i].assignItem()
 
+        for chest in self.chests:
+            chest.assignItem()
+        randChestKey = random.randint(0, len(self.chests)-1)
+        self.chests[randChestKey].item = inventoryItem.KEY
+    
+        
         maze[self.SIZE[0]-1][self.SIZE[1]-2] = TileType.DOOR
 
         routeItem = self.route()
         if route:
             for item in routeItem:
-                maze[item[1]][item[0]] = TileType.ROUTE
+                if maze[item[1]][item[0]] != TileType.CHEST:
+                    maze[item[1]][item[0]] = TileType.ROUTE
+
+
 
         maze[self.SIZE[0]-1][self.SIZE[1]-2] = TileType.DOOR
 
@@ -114,6 +128,8 @@ class Map:
         return maze
     
 maze = Map((25, 27), [(1, 1, 5, 5), (10, 10, 5, 5)], None)
-maze.generateMaze(True)
+maze.generateMaze(False)
 
 print(maze.maze)
+print(maze.chests)
+for chest in maze.chests: print(chest.__dict__)

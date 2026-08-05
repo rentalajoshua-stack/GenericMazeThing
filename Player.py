@@ -4,6 +4,11 @@ from collections import deque
 from Entity import *
 from inventoryItems import inventoryItem
 
+inventoryItemNames = {
+    v: k
+    for k, v in vars(inventoryItem).items()
+    if not k.startswith("__")
+}
  
 class Player(Entity):
     def __init__(self, icon, pos, health=10, inventory=[0,0,0,0,0], powerUp=None, inventoryIndex=0):
@@ -14,19 +19,20 @@ class Player(Entity):
         self.inventoryIndex = inventoryIndex
 
     def inventoryFetch(self, item):
-        return self.inventory[item]
+        item = self.inventory[item]
+        return inventoryItemNames[item].lower().replace("_", " ") if item != 0 else "empty"
 
     def inventoryUse(self, item):
         pass
 
     def itemShiftLeft(self):
-        if self.inventoryItem == 0:
+        if self.inventoryIndex == 0:
             return
         else:
             self.inventoryIndex-=1
 
-    def itemShiftLeft(self):
-        if self.inventoryItem == 4:
+    def itemShiftRight(self):
+        if self.inventoryIndex == 4:
             return
         else:
             self.inventoryIndex+=1
@@ -34,6 +40,7 @@ class Player(Entity):
     def inventoryAdd(self, item):
         text = "Inventory is full. Cannot add item."
         for i in range(len(self.inventory)):
+            self.inventoryIndex = i
             if self.inventory[i] == 0:
                 self.inventory[i] = item
                 itemVal = ""
