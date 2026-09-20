@@ -16,7 +16,5 @@ class Chest:
         if not self.opened:
             self.opened = True
             return self.item
-         
-
-        
+        return 0     
 

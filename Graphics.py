@@ -4,14 +4,18 @@ import pygame as pg
 import time
 from Player import Player
 from Enemies import Enemy
-import json
-
+from Saving import *
+import sys
 
 pg.init()
 font = pg.font.Font('freesansbold.ttf', 32)
 
+clearFile()
+
 maze = Map((25, 37), [(1, 1, 5, 5), (32,20,4,4)], None)
 maze.generateMaze(True)
+for chest in maze.chests: print(chest.__dict__,1)
+time.sleep(1)
 
 
 # window creation
@@ -43,6 +47,10 @@ keyImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School
 keyImg = pg.transform.scale(keyImg, (w//37, h//25))
 potionImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\potion.png").convert_alpha()
 potionImg = pg.transform.scale(potionImg, (w//37, h//25))
+sheildImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\sheild.png").convert_alpha()
+sheildImg = pg.transform.scale(sheildImg, (w//37, h//25))
+bubbleImg = pg.image.load(r"C:\Users\vijay\OneDrive - King Edward VI Grammar School\Dungeon-Crawler\bubble.png").convert_alpha()
+bubbleImg = pg.transform.scale(bubbleImg, (w//37, h//25))
 
 player1 = Player(playerImg, [1, 1])
 autonomous = True
@@ -104,13 +112,17 @@ def button(text, x, y, w, h, inactive_color, active_color, action=None):
 
 def pregame():
     global running, maze, autonomous, start
-
     font = pg.font.Font('freesansbold.ttf', 20)
     while autonomous:
-        button("Click to start", w//2 - 100, h//2 - 25, 200, 50, (104, 61, 26), (94, 51, 16), startGame)
+        for event in pg.event.get():
+            if event.type == pg.QUIT:
+                assignToFile(mapToDict(maze), playerToDict(player1), [enemyToDict(enemy) for enemy in enemies])
+                pg.quit()
+                sys.exit()
 
+        button("Click to start", w//2 - 100, h//2 - 25, 200, 50, (0, 0, 0), (255, 150, 0), startGame)
         pg.display.flip()
-        deltaTime = clock.tick(60) / 1000 
+        deltaTime = clock.tick(60) / 1000
 
 def startGame():
     global autonomous
@@ -123,6 +135,7 @@ def move(player=player1, won=None):
     for event in pg.event.get():
         if event.type == pg.QUIT:
             running = False
+            assignToFile(mapToDict(maze), playerToDict(player1), [enemyToDict(enemy) for enemy in enemies])
         elif event.type == pg.KEYDOWN:
             if event.key == pg.K_w:
                 player.move("up", maze.maze)
@@ -133,14 +146,21 @@ def move(player=player1, won=None):
             elif event.key == pg.K_d:
                 player.move("right", maze.maze)
             elif event.key == pg.K_SPACE:
+                done = False
                 for place in direction:
                     if maze.maze[y - place[1]][x - place[0]] == TileType.CHEST:
                         for chest in maze.chests:
                             if chest.pos == [x - place[0], y - place[1]]:
                                 player.open(chest)
+                                done = True
                                 #print("right chest", chest.__dict__)
                             #else:
                                 #print("wrong chest", chest.__dict__)
+                if not done:
+                    player.inventoryUse(maze.maze) #''''''
+                print("done", done)
+                print("hmmm", player.inventory[player.inventoryIndex], player.inventoryIndex)
+                done = False
 
             elif event.key == pg.K_LEFT:
                 player.itemShiftLeft()
@@ -173,6 +193,11 @@ print(enemies[0].pos, enemies[1].pos, enemies[2].pos)
 for chest in maze.chests: print(chest.pos)
 
 
+if json.load(open("save.json", "r"))["map"] != []:
+    maze = toClass(json.load(open("save.json", "r"))["map"])
+    player1 = toClass(json.load(open("save.json", "r"))["player"], playerImg)
+    enemies = [toClass(enemy, enemiesImg) for enemy in json.load(open("save.json", "r"))["enemies"]]
+    
 clicks = 0
 start = time.time()
 running = True
@@ -258,6 +283,7 @@ while running:
             screen.blit(keyImg, ((36//2 -2 +i)*w//37,0))
             pass
 
+
     itemText = font.render(player1.inventoryFetch(player1.inventoryIndex), True, pg.Color('white'))
     screen.blit(itemText, ((36//2 -2)*w//37, (24*h//25) -10))
     
@@ -279,6 +305,8 @@ while running:
     timeTaken = str(round(end-start, 2))
     timeTaken = font.render(timeTaken, True, pg.Color('white'))
     screen.blit(timeTaken, [36*(w//37)-50,10])
+    if player1.sheild > 0:
+            screen.blit(sheildImg,(((35)*w//37,45)))
     
     pg.display.flip()
     deltaTime = clock.tick(60) / 1000  # convert ms to seconds
@@ -290,4 +318,5 @@ print(maze.maze)
 print(player1.inventoryFetch(player1.inventoryIndex), player1.inventoryIndex, player1.inventory)
 for chest in maze.chests: print(chest.__dict__)
 
+print("file", loadFromFile())
 pg.quit()

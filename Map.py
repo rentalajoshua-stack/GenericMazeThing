@@ -67,11 +67,7 @@ class Map:
         return None
     
     def generateMaze(self, route):
-        print(self.maze)
-        print()
         maze = self.generateTiles()
-        print(maze)
-        print()
         directions = [(-2, 0),(2, 0),(0, -2),(0, 2)]
         stack = [(1, 1)]
         maze[1][1] = TileType.FLOOR
@@ -92,8 +88,6 @@ class Map:
             else:
                 stack.pop()
 
-        print(maze)
-        print()
         
         self.randomRooms(3)
 
@@ -129,7 +123,3 @@ class Map:
     
 maze = Map((25, 27), [(1, 1, 5, 5), (10, 10, 5, 5)], None)
 maze.generateMaze(False)
-
-print(maze.maze)
-print(maze.chests)
-for chest in maze.chests: print(chest.__dict__)
